@@ -8,7 +8,6 @@ import { toast } from "react-hot-toast";
 
 interface NoteFormProps {
   onClose: () => void;
-  onSubmit: (newNoteData: { title: string; content: string; tag: Tag }) => void;
 }
 interface FormValues {
   title: string;
@@ -52,9 +51,8 @@ export default function NoteForm({ onClose }: NoteFormProps) {
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={(values, { setSubmitting }) => {
+      onSubmit={(values) => {
         createNoteMutation.mutate(values);
-        setSubmitting(false);
       }}
     >
       {({ isSubmitting }) => (
@@ -104,9 +102,9 @@ export default function NoteForm({ onClose }: NoteFormProps) {
             <button
               type="submit"
               className={css.submitButton}
-              disabled={isSubmitting}
+              disabled={createNoteMutation.isPending || isSubmitting}
             >
-              Create note
+              {createNoteMutation.isPending ? "Creating..." : "Create note"}
             </button>
           </div>
         </Form>
