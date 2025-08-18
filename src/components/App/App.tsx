@@ -1,21 +1,15 @@
 import css from "./App.module.css";
 import { useState } from "react";
 import { useDebounce } from "use-debounce";
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  keepPreviousData,
-} from "@tanstack/react-query";
-import type { Note } from "../../types/note";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import type { FetchNotesResponse } from "../../services/noteService";
-import { toast, Toaster } from "react-hot-toast";
+import { Toaster } from "react-hot-toast";
 import NoteList from "../NoteList/NoteList";
 import Modal from "../Modal/Modal";
 import NoteForm from "../NoteForm/NoteForm";
 import SearchBox from "../SearchBox/SearchBox";
 import Pagination from "../Pagination/Pagination";
-import { fetchNotes, createNote } from "../../services/noteService";
+import { fetchNotes } from "../../services/noteService";
 import Loader from "../Loader/Loader";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
 export default function App() {
@@ -24,7 +18,6 @@ export default function App() {
   const [debouncedSearch] = useDebounce(search, 300);
   const [currentPage, setCurrentPage] = useState(1);
   const notesPerPage = 12;
-  const queryClient = useQueryClient();
   const { data, isLoading, isError, isFetching } = useQuery<FetchNotesResponse>(
     {
       queryKey: ["notes", currentPage, notesPerPage, debouncedSearch],
@@ -33,27 +26,9 @@ export default function App() {
       placeholderData: keepPreviousData,
     }
   );
-  const createNoteMutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-      setIsModalOpen(false);
-      toast.success("Note created");
-    },
-    onError: () => {
-      toast.error("Failed to create note");
-    },
-  });
+
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => setIsModalOpen(false);
-
-  const handleCreateNoteSubmit = (newNoteData: {
-    title: string;
-    content: string;
-    tag: Note["tag"];
-  }) => {
-    createNoteMutation.mutate(newNoteData);
-  };
 
   const handleSearch = (value: string) => {
     setSearch(value);
@@ -85,10 +60,6 @@ export default function App() {
           </div>
         )}
 
-        {createNoteMutation.isPending && (
-          <strong className={css.loading}>Creating note...</strong>
-        )}
-
         {isError && <ErrorMessage />}
 
         {isFetching && !isLoading && (
@@ -103,10 +74,7 @@ export default function App() {
 
         {isModalOpen && (
           <Modal onClose={handleCloseModal}>
-            <NoteForm
-              onClose={handleCloseModal}
-              onSubmit={handleCreateNoteSubmit}
-            />
+            <NoteForm onClose={handleCloseModal} />
           </Modal>
         )}
       </main>
